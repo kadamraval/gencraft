@@ -1,0 +1,41 @@
+{
+  "version": "0.1.0-beta.6",
+  "beta": true,
+  "files": [
+    {
+      "name": "Gencraft_0.1.0-beta.6_amd64.AppImage",
+      "url": "https://github.com/kadamraval/gencraft/releases/download/v0.1.0-beta.6/Gencraft_0.1.0-beta.6_amd64.AppImage",
+      "os": "Linux",
+      "size": 98548216,
+      "sha256": "307d3309aaae408fea391844ff94706f066936a9863c226f2dd68b4d932a1abb"
+    },
+    {
+      "name": "Gencraft_0.1.0-beta.6_amd64.deb",
+      "url": "https://github.com/kadamraval/gencraft/releases/download/v0.1.0-beta.6/Gencraft_0.1.0-beta.6_amd64.deb",
+      "os": "Linux",
+      "size": 20775260,
+      "sha256": "3d6e935c48d037b75f5de0a86deaadad6e2e9a1b26b6ef3bc87b9bafdf5170ef"
+    },
+    {
+      "name": "Gencraft.app.tar.gz",
+      "url": "https://github.com/kadamraval/gencraft/releases/download/v0.1.0-beta.6/Gencraft.app.tar.gz",
+      "os": "macOS",
+      "size": 38807380,
+      "sha256": "899be94cc1cbdebac31a680e52c42f7fe83e6cf43d41eb4a5c5ec107340fc4b0"
+    },
+    {
+      "name": "Gencraft_0.1.0-beta.6_universal.dmg",
+      "url": "https://github.com/kadamraval/gencraft/releases/download/v0.1.0-beta.6/Gencraft_0.1.0-beta.6_universal.dmg",
+      "os": "macOS",
+      "size": 38542759,
+      "sha256": "8c351249d002021dd9dd4b15e7a2c3fbe70698e7408f6e74a0af29ef5f66d63a"
+    },
+    {
+      "name": "Gencraft_0.1.0-beta.6_x64-setup.exe",
+      "url": "https://github.com/kadamraval/gencraft/releases/download/v0.1.0-beta.6/Gencraft_0.1.0-beta.6_x64-setup.exe",
+      "os": "Windows",
+      "size": 17048425,
+      "sha256": "e6d27287fe456a21dc8dccc711d13fa4d244387685542b807f8804fee575cc29"
+    }
+  ]
+}
