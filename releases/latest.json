@@ -1,0 +1,23 @@
+{
+  "version": "0.1.0-beta.6",
+  "notes": "## v0.1.0-beta.6 (2026-12-01)\n\nBeta. Features may change and some things are rough: please report problems at https://github.com/kadamraval/gencraft/issues.\n\n### New\n- Same full composer across Create, Story, and Brand.\n- Per-module composer dock position (Create: bottom, Story: right, Brand: right).\n- Update notifications for app updates, model database updates, and new provider models.\n\n### Other\n- Apps tab shown in development builds only.",
+  "pub_date": "2026-12-01T08:12:53.754Z",
+  "platforms": {
+    "linux-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUMU5UbUpBS2VKdVF5ZUNVcXV3Z09pcG05SVF1Q0VHN0d0RVJwZU5qSkI5b05tRXVzcFJkeUlLY3JPb04zMyt0ckdFclEzS3FGd2lhSXhPQi9EdlprOENIQ21YTkJSdUFvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MTEyMjgwCWZpbGU6R2VuY3JhZnRfMC4xLjAtYmV0YS42X2FtZDY0LkFwcEltYWdlCXZlcnNpb246MC4xLjAtYmV0YS42CkxNS3BENGtFZit0dFNjS2FuVkFWTGRNbmlXVkNQajI0dVN0V0NHWGYzcVVmczZBbmhQYlJBZXdjQkFNdUlkRzRkNE5uU2h3U09nQkJ5TW56Vkl5Z0R3PT0K",
+      "url": "https://github.com/kadamraval/gencraft/releases/download/v0.1.0-beta.6/Gencraft_0.1.0-beta.6_amd64.AppImage"
+    },
+    "darwin-aarch64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUMU5UbUpBS2VKdVZJZjhwQkx4aVZKeCt2cnMxcGNCWnZPT1ZSU0RlZ0F2WGlISlZ3SzlLSmsvSG5WaWxSeEhkblZzSG1FaktsZW0zbDhqZll4bVVUMVJnOTI2MkxEUWdNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MTEyMDA5CWZpbGU6R2VuY3JhZnQuYXBwLnRhci5negl2ZXJzaW9uOjAuMS4wLWJldGEuNgp5TTVvTzlRZTlNSExpeDgwWkNBK3FmL2RuUGp0RnEzMmRBV3A0dzBXR0o4UnJvSnBGV3NidVFxTlZySVUzaUc3ekE4ek1VVVdpM2JCdHlHSjJQcEZEZz09Cg==",
+      "url": "https://github.com/kadamraval/gencraft/releases/download/v0.1.0-beta.6/Gencraft.app.tar.gz"
+    },
+    "darwin-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUMU5UbUpBS2VKdVZJZjhwQkx4aVZKeCt2cnMxcGNCWnZPT1ZSU0RlZ0F2WGlISlZ3SzlLSmsvSG5WaWxSeEhkblZzSG1FaktsZW0zbDhqZll4bVVUMVJnOTI2MkxEUWdNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MTEyMDA5CWZpbGU6R2VuY3JhZnQuYXBwLnRhci5negl2ZXJzaW9uOjAuMS4wLWJldGEuNgp5TTVvTzlRZTlNSExpeDgwWkNBK3FmL2RuUGp0RnEzMmRBV3A0dzBXR0o4UnJvSnBGV3NidVFxTlZySVUzaUc3ekE4ek1VVVdpM2JCdHlHSjJQcEZEZz09Cg==",
+      "url": "https://github.com/kadamraval/gencraft/releases/download/v0.1.0-beta.6/Gencraft.app.tar.gz"
+    },
+    "windows-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUMU5UbUpBS2VKdWNDQVZ1bHBDWUVqcUZrMnVmK0hOUDdUeEhqazVLQjdmZW9iSlBvVHNOcWxCNE1pYXA2TGVzcGl1WTRhQzVmQjlaRmxadk9RNFBhMGxrQkhXdjRDZ0FrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MTEyNjM5CWZpbGU6R2VuY3JhZnRfMC4xLjAtYmV0YS42X3g2NC1zZXR1cC5leGUJdmVyc2lvbjowLjEuMC1iZXRhLjYKWVpRckNqdVRzY1hlMVFycWhoaFRydXh4d1paOEhWcGU5THpCM1hENnVyQnJsc2NrVDRFcG1FcEhabi9RL2xyd3NoUU1WRC82MnF0YnZyV3FCOElOQ2c9PQo=",
+      "url": "https://github.com/kadamraval/gencraft/releases/download/v0.1.0-beta.6/Gencraft_0.1.0-beta.6_x64-setup.exe"
+    }
+  }
+}
