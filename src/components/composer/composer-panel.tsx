@@ -3,6 +3,7 @@ import { ArrowDownToLine, ArrowRightToLine, PanelRightClose, PanelRightOpen, Rot
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
+import { useComposerDock, type DockModule } from "@/lib/ui/composer-dock"
 
 /**
  * The Agent column used on Story and Brand, so both look and behave the same: 22% wide by default, drag the line
@@ -10,22 +11,19 @@ import { cn } from "@/lib/utils"
  */
 
 export const AGENT_WIDTH = 22
-const MIN = 17
-const MAX = 45
 
 /** Width, open/closed and dragging for the column. `container` is the element the percentage is taken from. */
-export function useAgentColumn() {
+export function useComposerPanel(module: DockModule = "brand") {
   const container = React.useRef<HTMLDivElement>(null)
-  const [width, setWidth] = React.useState(AGENT_WIDTH)
+  const composerDock = useComposerDock(module)
   const [open, setOpen] = React.useState(true)
-  const [dock, setDock] = React.useState<"right" | "bottom">("right")
   const [dragging, setDragging] = React.useState(false)
   React.useEffect(() => {
     if (!dragging) return
     const move = (e: MouseEvent) => {
       const rect = container.current?.getBoundingClientRect()
       if (!rect || rect.width <= 0) return
-      setWidth(Math.min(Math.max(((rect.right - e.clientX) / rect.width) * 100, MIN), MAX))
+      composerDock.setWidth(((rect.right - e.clientX) / rect.width) * 100)
     }
     const up = () => setDragging(false)
     window.addEventListener("mousemove", move)
@@ -34,12 +32,23 @@ export function useAgentColumn() {
       window.removeEventListener("mousemove", move)
       window.removeEventListener("mouseup", up)
     }
-  }, [dragging])
-  return { container, width, setWidth, open, setOpen, dock, setDock, dragging, setDragging }
+  }, [dragging, composerDock])
+  return {
+    container,
+    width: composerDock.width,
+    setWidth: composerDock.setWidth,
+    reset: composerDock.reset,
+    open,
+    setOpen,
+    dock: composerDock.side,
+    setDock: composerDock.setSide,
+    dragging,
+    setDragging,
+  }
 }
 
 /** The thin line between the page and the column */
-export function AgentDivider({ onStartDrag, onReset }: { onStartDrag: () => void; onReset: () => void }) {
+export function ComposerDivider({ onStartDrag, onReset }: { onStartDrag: () => void; onReset: () => void }) {
   return (
     <div
       onMouseDown={(e) => {
@@ -93,7 +102,7 @@ interface AsideProps {
   feedRef?: React.Ref<HTMLDivElement>
 }
 
-export function AgentAside({ open, width, onOpen, onClear, onDockBottom, children, footer, feedRef }: AsideProps) {
+export function ComposerPanel({ open, width, onOpen, onClear, onDockBottom, children, footer, feedRef }: AsideProps) {
   return (
     <aside style={open ? { width: `${width}%` } : undefined} className={cn("relative flex h-full shrink-0 flex-col overflow-hidden border-l border-border/40 bg-background/40", !open && "w-11 items-center")}>
       {!open ? (

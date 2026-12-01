@@ -38,7 +38,7 @@ const TOOLS: Array<{ id: string; label: string; text: string; icon: LucideIcon; 
   { id: "inspiration", label: "Inspiration", text: "Looks and prompts to start from", icon: Compass, to: { tab: "inspiration" } },
   { id: "brand", label: "Brand kits", text: "Logo, colors, fonts, rules", icon: Palette, to: { tab: "brand", brandTab: "brand" } },
   { id: "elements", label: "Elements", text: "Characters, places, looks", icon: Shapes, to: { tab: "brand", brandTab: "elements" } },
-  { id: "apps", label: "Apps", text: "Small tools on your models", icon: Blocks, to: { tab: "apps" }, soon: true },
+  ...(import.meta.env.DEV ? [{ id: "apps", label: "Apps", text: "Small tools on your models", icon: Blocks, to: { tab: "apps" as const }, soon: true }] : []),
 ]
 
 /** The slides at the top: change by themselves every few seconds, dots underneath, paused while the mouse is on it */

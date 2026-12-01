@@ -26,7 +26,9 @@ import { applyLifecycle, isListed } from "./lifecycle"
 import { PROVIDER_IDS, isRunnable } from "./providers"
 import { selectWatched } from "./watchlist"
 import { topMakersOnly } from "./top-makers"
+import { isTrueOpenWeights } from "./safety"
 import { readCustomModels, readModelNames, saveCustomModels, writeModelNames } from "./custom-models"
+import { raiseChip } from "../ui/chips"
 import type { ModelRecord, PriceOverride, RegistrySnapshot } from "./types"
 
 const STORAGE_KEY = "gencraft_registry_snapshot_v2"
@@ -395,6 +397,16 @@ export async function refreshRegistry(opts: RefreshOptions = {}): Promise<Refres
     persist()
     emit()
   }
+  if (ok.length > 0 && added > 0) {
+    raiseChip({
+      key: "update:registry",
+      level: "info",
+      kind: "note",
+      title: `${added} new model${added === 1 ? "" : "s"} found`,
+      message: "Provider model list updated.",
+      ttl: 10000,
+    })
+  }
   return { ok: ok.length > 0, added, deprecated, errors, partial }
 }
 
@@ -736,8 +748,8 @@ export function isCustomModel(id: string): boolean {
 
 export function getListedModels(now = Date.now()): ModelRecord[] {
   // Image, video and audio models are the standard database's (and the person's own); chat models still come from the providers' lists
-  const offered = (r: ModelRecord) => (r.category === "text" ? databaseMedia.has(r.id) || watched().has(r.id) : databaseMedia.has(r.id))
-  const all = live.filter((r) => keyed.has(r.provider) && PROVIDER_IDS.includes(r.provider) && isRunnable(r.provider, r.category) && !r.utility && (r.custom || (isListed(r, now) && offered(r)))).map(withOverride).map(withServes)
+  const offered = (r: ModelRecord) => (r.category === "text" ? watched().has(r.id) : databaseMedia.has(r.id))
+  const all = live.filter((r) => keyed.has(r.provider) && PROVIDER_IDS.includes(r.provider) && isRunnable(r.provider, r.category) && !r.utility && (r.custom || (isListed(r, now) && offered(r)))).map((r) => (!r.weights && isTrueOpenWeights(r) ? { ...r, weights: "open" as const } : r)).map(withOverride).map(withServes)
   // The top makers only, the newest five of each in each category
   return topMakersOnly(all)
 }

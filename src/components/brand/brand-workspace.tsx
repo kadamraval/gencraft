@@ -1,5 +1,5 @@
 import * as React from "react"
-import { ArrowLeft, ArrowUp, Check, FileText, Folder, Globe, Hash, ImagePlus, Layers, LayoutTemplate, ListChecks, Loader2, Package, Palette, Plus, RectangleHorizontal, Search, Share2, Sparkles, Tag, Trash2, Type, User, Wand2, type LucideIcon } from "lucide-react"
+import { ArrowLeft, Check, FileText, Folder, Globe, Hash, ImagePlus, Layers, LayoutTemplate, ListChecks, Loader2, Package, Palette, Plus, RectangleHorizontal, Search, Share2, Sparkles, Tag, Trash2, Type, User, Wand2, type LucideIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Field, FormCard, FormDialog, IconTile, Rows, TEXT_BOX } from "@/components/ui/form-rows"
 import { Input } from "@/components/ui/input"
@@ -10,7 +10,9 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { storyIcon } from "@/components/story/story-icons"
 import { OP_FORMAT, applyBrandOps, describeKit, parseBrandOps } from "@/lib/brand/brand-ops"
 import { LOGO_TAGS, logoTagLabel, pickLogo, useIsDark } from "@/lib/brand/logos"
-import { AGENT_WIDTH, AgentAside, AgentDivider, DockRightButton, useAgentColumn } from "@/components/layout/agent-aside"
+import { AGENT_WIDTH, ComposerDivider, ComposerPanel, useComposerPanel } from "@/components/composer/composer-panel"
+import { ComposerDock } from "@/components/composer/composer-dock"
+import { Composer } from "@/components/composer/composer"
 import { SocialIcon, socialHref } from "@/components/brand/social-icons"
 import { openExternal } from "@/lib/registry/net"
 import { FONT_KINDS, GOOGLE_FONTS, face, ink, loadFonts, paint, readableOn, type FontKind } from "@/lib/brand/fonts"
@@ -21,6 +23,7 @@ import { cn } from "@/lib/utils"
 import type { BrandColorItem, BrandKit, BrandLogoItem, BrandProductItem, BrandTemplate, BrandTypographyItem } from "@/types/brand"
 
 interface Props {
+  composerProps?: Partial<React.ComponentProps<typeof Composer>>
   kit: BrandKit
   /** False when the browser refused to keep the kit */
   saved: boolean
@@ -676,7 +679,7 @@ interface Message {
   text: string
 }
 
-export function BrandWorkspace({ kit, saved, onChange, onBack, onGenerateText }: Props) {
+export function BrandWorkspace({ kit, saved, onChange, onBack, onGenerateText, composerProps }: Props) {
   const [bulk, setBulk] = React.useState(false)
   const [product, setProduct] = React.useState<BrandProductItem | null>(null)
   const [template, setTemplate] = React.useState<BrandTemplate | "new" | null>(null)
@@ -695,11 +698,10 @@ export function BrandWorkspace({ kit, saved, onChange, onBack, onGenerateText }:
   }, [kit.typography])
 
   // ---- Right panel: the shared Agent column
-  const col = useAgentColumn()
+  const col = useComposerPanel("brand")
 
   // ---- Agent
   const [messages, setMessages] = React.useState<Message[]>([])
-  const [draft, setDraft] = React.useState("")
   const [busy, setBusy] = React.useState(false)
   const feed = React.useRef<HTMLDivElement>(null)
   React.useEffect(() => {
@@ -712,7 +714,6 @@ export function BrandWorkspace({ kit, saved, onChange, onBack, onGenerateText }:
     const request = text.trim()
     if (!request || busy) return
     say("you", request)
-    setDraft("")
     if (!onGenerateText) {
       say("agent", "The agent is not available in this window.")
       return
@@ -783,32 +784,16 @@ export function BrandWorkspace({ kit, saved, onChange, onBack, onGenerateText }:
   )
 
   const composer = (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault()
-        void ask(draft)
+    <Composer
+      dockSide={col.dock}
+      onToggleDock={() => col.setDock(col.dock === "right" ? "bottom" : "right")}
+      {...composerProps}
+      onSendMessage={(p) => {
+        if (p.mode === "chat" || p.mode === "plan") void ask(p.prompt)
+        else composerProps?.onSendMessage?.(p)
       }}
-    >
-      <div className="flex items-end gap-1.5 rounded-xl border border-border/70 bg-card p-1.5">
-        <Textarea
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault()
-              void ask(draft)
-            }
-          }}
-          rows={1}
-          placeholder="Ask the agent about this brand"
-          aria-label="Ask the agent"
-          className="max-h-32 min-h-8 flex-1 resize-none border-0 bg-transparent px-1.5 py-1.5 text-xs shadow-none focus-visible:ring-0"
-        />
-        <Button type="submit" size="icon" disabled={!draft.trim() || busy} aria-label="Send" className="h-8 w-8 shrink-0 rounded-lg p-0">
-          <ArrowUp className="h-4 w-4" />
-        </Button>
-      </div>
-    </form>
+      isGenerating={busy || composerProps?.isGenerating}
+    />
   )
 
   return (
@@ -1079,21 +1064,20 @@ export function BrandWorkspace({ kit, saved, onChange, onBack, onGenerateText }:
             </div>
           </div>
           {col.dock === "bottom" && (
-            <div className="mx-auto flex w-full max-w-3xl shrink-0 items-end gap-2 px-4 pb-3 pt-2">
-              <div className="min-w-0 flex-1">
-                {messages.length > 0 && <div className="mb-1.5 max-h-32 space-y-1.5 overflow-y-auto no-scrollbar">{conversation}</div>}
+            <div className="w-full shrink-0">
+              <ComposerDock side="bottom">
+                {messages.length > 0 && <div className="mb-1.5 max-h-32 space-y-1.5 overflow-y-auto no-scrollbar px-4">{conversation}</div>}
                 {composer}
-              </div>
-              <DockRightButton onClick={() => col.setDock("right")} />
+              </ComposerDock>
             </div>
           )}
         </main>
 
-        {col.dock === "right" && col.open && <AgentDivider onStartDrag={() => col.setDragging(true)} onReset={() => col.setWidth(AGENT_WIDTH)} />}
+        {col.dock === "right" && col.open && <ComposerDivider onStartDrag={() => col.setDragging(true)} onReset={() => col.setWidth(AGENT_WIDTH)} />}
         {col.dock === "right" && (
-          <AgentAside open={col.open} width={col.width} onOpen={col.setOpen} onClear={() => setMessages([])} onDockBottom={() => col.setDock("bottom")} feedRef={feed} footer={composer}>
+          <ComposerPanel open={col.open} width={col.width} onOpen={col.setOpen} onClear={() => setMessages([])} onDockBottom={() => col.setDock("bottom")} feedRef={feed} footer={composer}>
             {conversation}
-          </AgentAside>
+          </ComposerPanel>
         )}
       </div>
     </TooltipProvider>

@@ -87,7 +87,7 @@ export function repeatOf(values: ParamValues | undefined): number {
 
 /** How many results one run makes, from whichever field the model uses for it. */
 export function countOf(values: ParamValues): number {
-  const raw = values.num_images ?? values.n ?? values.num_outputs ?? values.sample_count ?? values.series_amount
+  const raw = values.num_images ?? values.number_of_images ?? values.n ?? values.num_outputs ?? values.sample_count ?? values.series_amount ?? values.num_samples
   const n = typeof raw === "number" ? raw : parseInt(String(raw ?? ""), 10)
   return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 1
 }

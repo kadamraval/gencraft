@@ -12,11 +12,11 @@ import type { LiteLLMCapabilities } from "./engine"
 
 /** Canonical parameter alias groups: maps a standard concept to the field names providers use. */
 export const PARAM_ALIAS_GROUPS: Record<string, readonly string[]> = {
-  aspect_ratio: ["aspect_ratio", "aspectRatio", "image_size", "size", "ratio"],
-  resolution: ["resolution", "quality", "video_resolution", "output_resolution"],
-  duration: ["duration", "seconds", "duration_seconds", "video_length", "length", "num_seconds"],
-  generate_audio: ["generate_audio", "with_audio", "enable_audio", "include_audio", "audio", "sound"],
-  num_images: ["num_images", "n", "num_outputs", "batch_size", "number_of_images"],
+  aspect_ratio: ["aspect_ratio", "aspectRatio", "aspectratio", "ratio"],
+  resolution: ["resolution", "image_resolution", "video_resolution", "output_resolution", "image_size", "video_size", "size", "dimensions"],
+  duration: ["duration", "seconds", "duration_seconds", "video_length", "length", "num_seconds", "music_length_ms"],
+  generate_audio: ["generate_audio", "with_audio", "enable_audio", "include_audio", "audio", "sound", "generate_audio_switch"],
+  num_images: ["num_images", "n", "num_outputs", "batch_size", "number_of_images", "sample_count", "series_amount", "num_samples"],
   seed: ["seed", "random_seed"],
   negative_prompt: ["negative_prompt", "negativePrompt"],
   upscale_factor: ["upscale_factor", "scale", "factor", "upscaling_factor"],
@@ -161,7 +161,8 @@ export function getSupportedOpenAIParams(record: ModelRecord, caps?: LiteLLMCapa
  */
 export function withStandardParams(record: ModelRecord, caps?: LiteLLMCapabilities): ModelRecord {
   const existing = record.params.properties
-  if (Object.keys(existing).length > 0 && record.category !== "text") return record
+  if (record.category !== "text" && Object.values(existing).some((p) => !p.format)) return record
+  const hasExisting = Object.keys(existing).length > 0
   const std = standardPropertiesForCategory(record, caps)
   if (Object.keys(std).length === 0) return record
 
@@ -169,7 +170,8 @@ export function withStandardParams(record: ModelRecord, caps?: LiteLLMCapabiliti
   for (const [key, prop] of Object.entries(std)) {
     const aliases = PARAM_ALIAS_GROUPS[key] ?? [key]
     if (aliases.some((a) => a in merged)) continue
-    merged[key] = prop
+    if (hasExisting && prop.format) continue
+    merged[key] = hasExisting && record.category !== "text" ? { ...prop, untested: true } : prop
   }
   if (Object.keys(merged).length === Object.keys(existing).length) return record
 

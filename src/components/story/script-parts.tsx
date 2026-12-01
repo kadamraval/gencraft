@@ -5,10 +5,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { useDictation } from "@/components/composer/use-dictation"
 import { useRecordedSpeech } from "@/components/composer/use-recorded-speech"
 import { sttModel, transcribe } from "@/lib/voice/speech"
-import type { ChatInput } from "@/components/chat/chat-input"
+import type { Composer } from "@/components/composer/composer"
 import { cn } from "@/lib/utils"
 
-export type ScriptSettings = React.ComponentProps<typeof ChatInput>["settings"]
+export type ScriptSettings = React.ComponentProps<typeof Composer>["settings"]
 
 /** The four tools at the right edge, shown when the pointer is over the page */
 export function ScriptRail({

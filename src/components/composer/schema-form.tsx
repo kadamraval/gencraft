@@ -16,7 +16,7 @@ export { defaultsFor, clampToSchema, type ParamValues } from "@/lib/registry/par
 import type { ParamValues } from "@/lib/registry/param-logic"
 
 /** Keys the composer surfaces as compact inline controls; everything else lives under "More". */
-export const PINNED_PARAMS = ["aspect_ratio", "image_size", "size", "resolution", "quality", "duration", "num_images", "n", "camera_motion"] as const
+export const PINNED_PARAMS = ["aspect_ratio", "aspectratio", "ratio", "resolution", "image_resolution", "video_resolution", "image_size", "video_size", "size", "quality", "output_quality", "video_quality", "duration", "duration_seconds", "seconds", "video_length", "music_length_ms", "num_images", "number_of_images", "num_outputs", "sample_count", "series_amount", "num_samples", "n", "camera_motion", "camera_movement"] as const
 
 export function isEditable(p: ParamProperty): boolean {
   return !p.format && !p.rejected && (Boolean(p.enum?.length) || p.type === "boolean" || p.type === "number" || p.type === "integer" || p.type === "string")

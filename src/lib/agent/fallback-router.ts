@@ -1,4 +1,5 @@
 import { capabilityOfExact } from "@/lib/capability"
+import { explainError } from "@/lib/errors/explain"
 import { SettingsState } from "@/types"
 import { usageLedger, Category, ProviderId } from "@/lib/ledger/usage-store"
 import type { ActualCost } from "@/lib/ledger/actual-cost"
@@ -240,27 +241,7 @@ export function resolveCategoryChain(
   // Retrieve configured fallbacks for this category
   const configuredFallbacks = settings.aiEngine.fallbackModels?.[category] || []
   const usableFallbacks = configuredFallbacks.filter(usable)
-  // Nothing set by the person: use LiteLLM router chain (same-model cross-host equivalents sorted by lowest price first,
-  // then cross-provider category fallbacks, then intra-provider fallbacks when only 1 key is connected)
-  const primaryRecord = getRecord(primaryModelId)
-  const autoFallbacks = registryCategory
-    ? (() => {
-        if (primaryRecord) {
-          return buildLiteLLMRouterChain(primaryRecord, listedNow)
-            .slice(1, 5)
-            .map((r) => r.id)
-        }
-        const byId = new Map(listedNow.map((r) => [r.id, r]))
-        const seen = new Set<string>()
-        return computeDefaultEnabled(listedNow)
-          .map((id) => byId.get(id))
-          .filter((r): r is NonNullable<typeof r> => Boolean(r) && r!.category === registryCategory)
-          .filter((r) => (seen.has(r.provider) ? false : (seen.add(r.provider), true)))
-          .slice(0, 3)
-          .map((r) => r.id)
-      })()
-    : []
-  const fallbackList = usableFallbacks.length > 0 ? usableFallbacks : configuredFallbacks.length > 0 ? [] : autoFallbacks
+  const fallbackList = usableFallbacks
 
   // De-duplicate: Ensure primary model does not duplicate in the fallback sequence
   const uniqueFallbackIds = fallbackList.filter(
@@ -417,6 +398,8 @@ export async function executeWithFallback<T>(
       lastError = err instanceof Error ? err : new Error(errorMsg)
 
       pushLog(`⚠ ${attemptLabel} [${currentModel.name}] failed: ${errorMsg}`)
+      const errKind = explainError(errorMsg, { provider: currentModel.provider, model: currentModel.name }).kind
+      if (errKind === "safety" || errKind === "bad-input" || errKind === "auth" || errKind === "credit" || errKind === "no-key") break
 
       // If next model exists in chain, inform of failover
       if (attemptIndex < chain.length - 1) {

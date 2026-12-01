@@ -19,7 +19,7 @@ import {
 } from "./direct-requests"
 import { runReplicate } from "./adapters/replicate"
 import { assignRefs, refCapability } from "./slots"
-import { safetyInput } from "./safety"
+import { safetyInputForRecord } from "./safety"
 import { buildInput } from "./request"
 import { filesFrom, shapeRun } from "../models/apply"
 import { fieldsNamedIn, recordParamChecks, untestedSent } from "./param-checks"
@@ -439,7 +439,7 @@ async function replicateRun(run: DirectRun): Promise<DirectResult> {
     audios: r?.sourceAudioUrl ? [(await inline(r.sourceAudioUrl))!] : undefined,
   })
   Object.assign(input, files)
-  Object.assign(input, safetyInput(record.params.safety, run.filterOn ?? true))
+  Object.assign(input, safetyInputForRecord(record, run.filterOn ?? true))
   let out: Awaited<ReturnType<typeof runReplicate>>
   // Settings the provider does not list: a run that goes through settles them, a refusal that names one rejects it
   const unproven = untestedSent(record, input)

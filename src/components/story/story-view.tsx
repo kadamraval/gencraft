@@ -1,4 +1,4 @@
-import { AgentAside, AgentDivider } from "@/components/layout/agent-aside"
+import { ComposerDivider, ComposerPanel } from "@/components/composer/composer-panel"
 import * as React from "react"
 import {
   Plus,
@@ -28,8 +28,8 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { ChatInput } from "@/components/chat/chat-input"
-import { ComposerSlot } from "@/components/chat/composer-slot"
+import { Composer } from "@/components/composer/composer"
+import { ComposerDock } from "@/components/composer/composer-dock"
 import { useComposerDock } from "@/lib/ui/composer-dock"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card"
@@ -72,7 +72,7 @@ interface StoryViewProps {
   /** Asks the chat model for text, for the script agent. Missing when none is ready. */
   onGenerateText?: (prompt: string) => Promise<string>
   /** What Create gives its composer (settings, uploads and project assets), so the composer here is the same one */
-  composer?: Pick<React.ComponentProps<typeof ChatInput>, "settings" | "onSettingsChange" | "library">
+  composer?: Pick<React.ComponentProps<typeof Composer>, "settings" | "onSettingsChange" | "library">
 }
 
 const SCENE_COLOR_PALETTE = [
@@ -152,7 +152,7 @@ export function StoryView(props: StoryViewProps = {}) {
   const containerRef = React.useRef<HTMLDivElement>(null)
   const [leftWidth, setLeftWidth] = React.useState(12) // in percentage
   // The composer's dock side and the right dock's width are one setting shared with Create, saved on this device
-  const composerDock = useComposerDock()
+  const composerDock = useComposerDock("story")
   const rightWidth = composerDock.width // in percentage
   const setRightWidth = composerDock.setWidth
   // Either side can fold away to a narrow strip of icons
@@ -1153,8 +1153,8 @@ ${brandWords}` : prompt)
           {/* DOCKED AT BOTTOM (IF USER TOGGLES DOCK POSITION TO BOTTOM) */}
           {dockBottom && (
             <div className="w-full shrink-0 px-4 pb-3 pt-2 z-20">
-              <ComposerSlot side="bottom">
-                <ChatInput
+              <ComposerDock side="bottom">
+                <Composer
                   onSendMessage={handleChatSendMessage}
                   isGenerating={isGenerating}
                   activeModelId={activeModelId}
@@ -1163,24 +1163,25 @@ ${brandWords}` : prompt)
                   onSelectCharacterRef={handleSelectCharacterRef}
                   onOpenSettings={props.onOpenSettings}
                   onToggleDock={activeTab === "cast" ? undefined : () => setChatDockPosition("right")}
+                  dockSide="bottom"
                   {...props.composer}
                 />
-              </ComposerSlot>
+              </ComposerDock>
             </div>
           )}
         </main>
 
         {/* The Agent column is shared with Brand: same width, same options */}
-        {!dockBottom && rightOpen && <AgentDivider onStartDrag={() => setIsDraggingRight(true)} onReset={handleResetProportions} />}
+        {!dockBottom && rightOpen && <ComposerDivider onStartDrag={() => setIsDraggingRight(true)} onReset={handleResetProportions} />}
         {!dockBottom && (
-          <AgentAside
+          <ComposerPanel
             open={rightOpen}
             width={rightWidth}
             onOpen={setRightOpen}
             onClear={() => setAgentActivityLogs([{ id: `log-${Date.now()}`, role: "agent", text: "Activity thread refreshed." }])}
             onDockBottom={() => setChatDockPosition("bottom")}
             footer={
-              <ChatInput
+              <Composer
                 onSendMessage={handleChatSendMessage}
                 isGenerating={isGenerating}
                 activeModelId={activeModelId}
@@ -1188,6 +1189,8 @@ ${brandWords}` : prompt)
                 activeCharacterRef={activeCharacterRef}
                 onSelectCharacterRef={handleSelectCharacterRef}
                 onOpenSettings={props.onOpenSettings}
+                onToggleDock={() => setChatDockPosition("bottom")}
+                dockSide="right"
                 {...props.composer}
               />
             }
@@ -1215,7 +1218,7 @@ ${brandWords}` : prompt)
                 <div>{log.text}</div>
               </div>
             ))}
-          </AgentAside>
+          </ComposerPanel>
         )}
 
         {/* MODAL: CREATE NEW SCENE */}

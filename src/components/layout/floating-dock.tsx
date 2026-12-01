@@ -56,13 +56,17 @@ export function FloatingDock({
       onClick: () => onTabChange("story"),
       badge: undefined,
     },
-    {
-      id: "apps" as const,
-      label: "Apps",
-      icon: Blocks,
-      onClick: () => onTabChange("apps"),
-      badge: undefined,
-    },
+    ...(import.meta.env.DEV
+      ? [
+          {
+            id: "apps" as const,
+            label: "Apps",
+            icon: Blocks,
+            onClick: () => onTabChange("apps"),
+            badge: undefined,
+          },
+        ]
+      : []),
     {
       id: "brand" as const,
       label: "Brand Studio",

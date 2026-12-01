@@ -1,5 +1,5 @@
 import { ChevronDown, Volume2, VolumeX } from "lucide-react"
-import { COUNT_KEYS, CountStepper, isRowParam, MoreMenu, ParamPill, ToggleParam, withOptions } from "@/components/chat/chat-input"
+import { COUNT_KEYS, CountStepper, isRowParam, MoreMenu, ParamPill, ToggleParam, withOptions } from "@/components/composer/composer"
 import { SchemaForm } from "@/components/composer/schema-form"
 import { Button } from "@/components/ui/button"
 import { FilterBadge } from "@/components/ui/filter-badge"

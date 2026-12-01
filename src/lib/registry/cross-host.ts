@@ -1,4 +1,5 @@
 import { attributeOfField } from "./attributes"
+import { plainName } from "./plain-names"
 import { AUDIO_SWITCH_KEYS } from "./canonical"
 import { familyOf, isEditTask } from "./families"
 import { canonicalModelId } from "../litellm/engine"
@@ -40,6 +41,8 @@ function travels(key: string, p: ParamProperty, own: Record<string, ParamPropert
   // The host already has a field for the same standard setting under its own name
   const attr = attributeOfField(key)
   if (attr && Object.keys(own).some((k) => attributeOfField(k) === attr)) return false
+  const plain = plainName(key)
+  if (plain && Object.keys(own).some((k) => plainName(k) === plain)) return false
   // ... or for the same thing under another name: "enable_web_search" is the host's "google_search"
   const words = distinctive(key)
   if (words.length > 0 && Object.keys(own).some((k) => distinctive(k).some((w) => words.includes(w)))) return false

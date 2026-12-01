@@ -46,8 +46,10 @@ const readable = (key: string) => key.replace(/[_-]+/g, " ").replace(/^\w/, (c) 
 /** The plain name and the info line for a model's setting */
 export function settingWords(key: string, prop: Pick<ParamProperty, "title" | "description">): { label: string; info?: string } {
   const known = WORDS[key.toLowerCase()]
+  const plain = plainName(key)
+  if (plain) return { label: plain, info: known?.info ?? first(prop.description) }
   if (known) return { label: titleCase(known.label), info: known.info }
-  return { label: titleCase(plainName(key) ?? (prop.title && prop.title !== key ? prop.title : readable(key))), info: first(prop.description) }
+  return { label: titleCase(prop.title && prop.title !== key ? prop.title : readable(key)), info: first(prop.description) }
 }
 
 /** A choice a provider names for programmers, in plain words: "blue hour light" and "low-angle" read as they are; "None" stays */
