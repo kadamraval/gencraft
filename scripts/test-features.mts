@@ -30,7 +30,7 @@ check("a feature does not offer itself", !offered("fal-ai/kling-video/v3/pro/mot
 check("another model's feature is not offered", !offered("fal-ai/veo3.1").some((f) => f.includes("kling")))
 
 // What a creator reads
-check("technical names become the standard names", plainName("enable_prompt_expansion") === "Prompt enhance" && plainName("cfg_scale") === "CFG scale" && plainName("negative_prompt") === "Negative prompt" && plainName("seed") === "Seed")
+check("technical names become the standard names", plainName("enable_prompt_expansion") === "Prompt enhance" && plainName("cfg_scale") === "Guidance" && plainName("negative_prompt") === "Negative prompt" && plainName("seed") === "Seed")
 check("programmer values become standard words", plainValue("shot_type", "customize") === "Manual" && plainValue("shot_type", "intelligent") === "Auto" && plainValue("aspect_ratio", "adaptive") === "Auto" && plainValue("mode", "pro") === "Pro" && plainValue("mode", "weird") === undefined)
 check("a name nobody listed stays unlisted", plainName("zebra_stripes") === undefined)
 

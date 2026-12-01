@@ -107,7 +107,7 @@ const NAV_TABS = [
   { id: "library" as const, label: "Library", icon: Layers },
   { id: "inspiration" as const, label: "Inspiration", icon: Compass },
   { id: "brand" as const, label: "Brand", icon: Palette },
-  { id: "apps" as const, label: "Apps", icon: Blocks, badge: undefined },
+  ...(import.meta.env.DEV ? [{ id: "apps" as const, label: "Apps", icon: Blocks, badge: undefined }] : []),
 ]
 
 /* Precise SVG matching user's Square Layout Icon */

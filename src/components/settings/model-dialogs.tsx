@@ -12,6 +12,7 @@ import { getProviderApiKey } from "@/lib/providers/live-connectors"
 import { buildCustomModel } from "@/lib/registry/custom-models"
 import type { NewModel } from "@/lib/registry/custom-models"
 import { PROVIDERS, isRunnable } from "@/lib/registry/providers"
+import { canDisableSafety } from "@/lib/registry/safety"
 import { addCustomModel, isCustomModel, removeCustomModel, renameModel } from "@/lib/registry/store"
 import { runModelTest, testCost } from "@/lib/registry/test-run"
 import type { TestResult } from "@/lib/registry/test-run"
@@ -155,7 +156,7 @@ export function ModelTestSection({ model, settings }: { model: ModelRecord; sett
     try {
       setResult(await runModelTest(model.id, settings))
     } catch (e) {
-      setFailure(explainError(e instanceof Error ? e.message : String(e), { provider: model.provider, model: model.name, hasSafetySwitch: Boolean(model.params.safety) }))
+      setFailure(explainError(e instanceof Error ? e.message : String(e), { provider: model.provider, model: model.name, hasSafetySwitch: canDisableSafety(model) }))
     } finally {
       setRunning(false)
     }

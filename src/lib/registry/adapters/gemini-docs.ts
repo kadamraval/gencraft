@@ -46,6 +46,15 @@ export function parseCards(md: string): GeminiCard[] {
     const id = m[4]!
     if (!out.has(id)) out.set(id, { name: m[1]!.trim(), id, description: m[2]!.replace(/\s+/g, " ").trim(), tags: m[3]!.trim() })
   }
+  for (const m of md.matchAll(/\{%\s*card\b([^%]*?)\/?%\}([\s\S]*?)(?=\{%\s*(?:\/card|card\b)|$)/g)) {
+    const attrs = m[1] ?? ""
+    const body = m[2] ?? ""
+    const title = attrs.match(/\btitle="([^"]+)"/)?.[1]?.trim()
+    const desc = attrs.match(/\bdescription="([^"]+)"/)?.[1]?.replace(/\s+/g, " ").trim() ?? ""
+    const badge = attrs.match(/\bbadge="([^"]+)"/)?.[1]?.trim() ?? "Stable"
+    const hrefId = (attrs.match(/\bhref="(?:https:\/\/ai\.google\.dev\/gemini-api)?\/docs\/models\/([^"#?\s]+)"/) ?? body.match(/\/docs\/models\/([^"#?\s)]+)/))?.[1]
+    if (title && hrefId && !out.has(hrefId)) out.set(hrefId, { name: title, id: hrefId, description: desc, tags: badge })
+  }
   return [...out.values()]
 }
 
@@ -56,6 +65,14 @@ export function parseDeprecations(md: string): GeminiDeprecation[] {
     const id = cells[0]?.match(/`([^`]+)`/)?.[1]
     if (cells.length < 3 || !id) continue
     out.push({ id, released: toIso(cells[1] ?? ""), shutdown: toIso(cells[2] ?? ""), replacement: cells[3]?.match(/`([^`]+)`/)?.[1] })
+  }
+  for (const table of md.matchAll(/\{%\s*table[^%]*%\}([\s\S]*?)\{%\s*\/table\s*%\}/g)) {
+    for (const group of (table[1] ?? "").split(/\r?\n\s*---\s*\r?\n/).slice(1)) {
+      const cells = [...group.matchAll(/^\s*\*\s*(.*)$/gm)].map((m) => m[1]!.trim())
+      const id = cells[0]?.match(/`([^`]+)`/)?.[1]
+      if (cells.length < 3 || !id) continue
+      out.push({ id, released: toIso(cells[1] ?? ""), shutdown: toIso(cells[2] ?? ""), replacement: cells[3]?.match(/`([^`]+)`/)?.[1] })
+    }
   }
   return out
 }
@@ -105,8 +122,10 @@ export function parseMinutePrices(md: string): Map<string, number> {
 export function parsePricing(md: string, now = Date.now()): Map<string, GeminiPrice> {
   const out = new Map<string, GeminiPrice>()
   for (const section of md.split(/^## /m).slice(1)) {
-    const codes = [...(section.split("\n").slice(0, 6).join("\n").matchAll(/`([a-z0-9][a-z0-9.\-]*)`/g))].map((m) => m[1]!)
-    const standard = section.split(/^### Standard/m)[1]?.split(/^### /m)[0] ?? ""
+    const head = section.split("\n").slice(0, 10).join("\n")
+    const italicCodes = [...head.matchAll(/\*\[`([a-z0-9][a-z0-9.\-]*)`\]/g)].map((m) => m[1]!)
+    const codes = italicCodes.length > 0 ? italicCodes : [...section.split("\n").slice(0, 6).join("\n").matchAll(/`([a-z0-9][a-z0-9.\-]*)`/g)].map((m) => m[1]!)
+    const standard = section.split(/^### Standard/m)[1]?.split(/^### /m)[0] ?? section.split(/\{%\s*tab\s+title="Standard"\s*%\}/)[1]?.split(/\{%\s*\/tab\s*%\}/)[0] ?? ""
     let input: number | null = null
     let output: number | null = null
     for (const row of standard.split("\n")) {
@@ -114,6 +133,14 @@ export function parsePricing(md: string, now = Date.now()): Map<string, GeminiPr
       if (cells.length < 3) continue
       if (/^input price/i.test(cells[0]!)) input = currentAmount(cells[2]!, now)
       if (/^output price/i.test(cells[0]!)) output = currentAmount(cells[2]!, now)
+    }
+    if (input === null || output === null) {
+      for (const group of standard.split(/\r?\n\s*---\s*\r?\n/)) {
+        const items = group.split(/^\s*\*\s+/m).map((s) => s.replace(/\s+/g, " ").trim()).filter(Boolean)
+        if (items.length < 3) continue
+        if (/^input price/i.test(items[0]!)) input = currentAmount(items[2]!, now)
+        if (/^output price/i.test(items[0]!)) output = currentAmount(items[2]!, now)
+      }
     }
     if (input !== null && output !== null) for (const code of codes) out.set(code, { input, output })
   }
@@ -130,7 +157,7 @@ export function classify(id: string): Kind {
   if (/image|nano-banana/.test(id)) return "image"
   if (/veo|omni/.test(id)) return "video"
   if (/tts|lyria/.test(id)) return "audio"
-  if (/^gemini-[\d.]+-(flash|pro)/.test(id)) return "text"
+  if (/^gemini-[\d.]+-(flash|pro|argon|ultra)/.test(id)) return "text"
   return null
 }
 

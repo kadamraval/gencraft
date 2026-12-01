@@ -5,6 +5,7 @@ import { fetchKnowledgePack } from "./pack-client"
 import { recordsFromPack } from "./pack-to-registry"
 import type { KnowledgePack } from "./schema"
 import { isUpdateDue, recordUpdate } from "./update-schedule"
+import { raiseChip } from "../ui/chips"
 
 /**
  * The standard model database as the app holds it: the one built into the app, or a newer signed one downloaded since (the app keeps the
@@ -122,6 +123,14 @@ export async function refreshKnowledge(): Promise<KnowledgeReport> {
     await writeHeld(got.pack).catch(() => undefined)
     use(got.pack)
     recordUpdate(`model database of ${got.pack.generatedAt.slice(0, 10)} taken`)
+    raiseChip({
+      key: "update:knowledge",
+      level: "info",
+      kind: "note",
+      title: "Model database updated",
+      message: `Updated to the latest model catalog (${got.pack.generatedAt.slice(0, 10)}).`,
+      ttl: 10000,
+    })
     return { taken: true }
   } catch (e) {
     return { taken: false, skipped: e instanceof Error ? e.message : String(e) }

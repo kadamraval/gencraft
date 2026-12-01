@@ -1,4 +1,5 @@
 import { isUpdateDue } from "../knowledge/update-schedule"
+import { raiseChip } from "../ui/chips"
 
 /**
  * Updates of the app itself (the desktop app only; the browser copy always runs the newest page). The update files are published by the release
@@ -51,6 +52,18 @@ export async function checkAppUpdate(): Promise<string | null> {
   const update = await check()
   pending = update
   save({ checkedAt: Date.now(), version: update?.version, notes: update?.body ?? undefined })
+  if (update?.version) {
+    raiseChip({
+      key: "update:app",
+      level: "info",
+      kind: "note",
+      title: `App update v${update.version} available`,
+      message: "A newer version of Gencraft is ready to install in Settings → General.",
+      actions: ["settings"],
+      settingsTab: "general",
+      ttl: 15000,
+    })
+  }
   return update?.version ?? null
 }
 

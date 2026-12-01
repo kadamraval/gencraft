@@ -1,4 +1,5 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { canDisableSafety } from "@/lib/registry/safety"
 import type { ModelRecord } from "@/lib/registry/types"
 
 /**
@@ -6,7 +7,7 @@ import type { ModelRecord } from "@/lib/registry/types"
  * (Settings, General, Safety filter). Models without the mark always filter on the provider's side.
  */
 export function FilterBadge({ model }: { model: ModelRecord }) {
-  if (!model.params.safety) return null
+  if (!canDisableSafety(model)) return null
   return (
     <Tooltip>
       <TooltipTrigger asChild>

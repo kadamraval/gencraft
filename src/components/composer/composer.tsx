@@ -62,9 +62,9 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { Button } from "@/components/ui/button"
 import { PromptInput, PromptInputFooter, PromptInputSubmit, PromptInputTextarea } from "@/components/ai-elements/prompt-input"
-import { MediaReferenceModal, ReferenceMediaItem } from "./media-reference-modal"
-import { ModelSelectorPopover } from "./model-selector-popover"
-import { MentionPopover, MentionReferenceItem } from "./mention-popover"
+import { MediaReferenceModal, ReferenceMediaItem } from "../chat/media-reference-modal"
+import { ModelSelectorPopover } from "../chat/model-selector-popover"
+import { MentionPopover, MentionReferenceItem } from "../chat/mention-popover"
 import { PromptHistory, mentionBeforeCaret } from "@/lib/composer/mentions"
 import { noteDuplicate } from "@/lib/library/duplicate-notice"
 import { addUpload, useUploads } from "@/lib/library/library-store"
@@ -74,16 +74,16 @@ import { brandBrief } from "@/lib/brand/brand-ops"
 import { pickLogo, useIsDark } from "@/lib/brand/logos"
 import { nativeShotsKey, shotsSwitch } from "@/lib/registry/shots"
 import { sameModelElsewhere } from "@/lib/registry/cross-host"
-import { ReferenceBox } from "./reference-box"
-import { ShotStrip } from "./shot-strip"
+import { ReferenceBox } from "../chat/reference-box"
+import { ShotStrip } from "../chat/shot-strip"
 import { readDocxText, readPdfText, readXlsxText } from "@/lib/chat/documents"
-import { HistoryButton, HistoryList, type HistoryProps } from "./history-panel"
+import { HistoryButton, HistoryList, type HistoryProps } from "../chat/history-panel"
 import { ScrollRow } from "@/components/composer/scroll-row"
 import { useComposerDock } from "@/lib/ui/composer-dock"
-import { ErrorChips } from "./error-chips"
+import { ErrorChips } from "../chat/error-chips"
 import { clearChips, raiseChip } from "@/lib/ui/chips"
 import { ButtonGroup } from "@/components/ui/button-group"
-import type { SlotIcon } from "./reference-box"
+import type { SlotIcon } from "../chat/reference-box"
 import { useElements } from "@/lib/elements/store"
 import { CATEGORY_LABEL, isReferenceCategory } from "@/lib/elements/types"
 import type { ElementCategory, ElementItem } from "@/lib/elements/types"
@@ -99,8 +99,8 @@ import { agentSkills, useSkills } from "@/lib/skills/store"
 import { LIMITS } from "@/lib/skills/limits"
 import type { Skill } from "@/lib/skills/types"
 
-interface ChatInputProps {
-  onSendMessage: (params: {
+interface ComposerProps {
+  onSendMessage?: (params: {
     prompt: string
     mode: GenerationMode
     targetDuration: number
@@ -122,11 +122,11 @@ interface ChatInputProps {
     sourceVideoUrl?: string
     sourceAudioUrl?: string
   }) => void
-  isGenerating: boolean
-  activeModelId: string
-  onModelChange: (modelId: string) => void
+  isGenerating?: boolean
+  activeModelId?: string
+  onModelChange?: (modelId: string) => void
   activeCharacterRef?: CharacterReference
-  onSelectCharacterRef: (ref: CharacterReference | undefined) => void
+  onSelectCharacterRef?: (ref: CharacterReference | undefined) => void
   onOpenSettings?: (tab?: string) => void
   settings?: SettingsState
   /** Lets the / skills list switch skills on and off */
@@ -135,6 +135,7 @@ interface ChatInputProps {
   lastAssistantText?: string
   /** Shows a small dock button in the top right corner of the card */
   onToggleDock?: () => void
+  dockSide?: "bottom" | "right"
   /** Chat history (Chat and Agent only): icon in the top right cluster, list behind the composer */
   history?: HistoryProps
   /** Tells the page which mode the composer is in, so the header can offer History or Library */
@@ -172,6 +173,19 @@ const PARAM_ICON: Record<string, React.ElementType> = {
   quality: Diamond,
   duration: Clock,
   camera_motion: Video,
+  aspectratio: RectangleHorizontal,
+  ratio: RectangleHorizontal,
+  video_size: Diamond,
+  size: Diamond,
+  image_resolution: Diamond,
+  video_resolution: Diamond,
+  output_quality: Diamond,
+  video_quality: Diamond,
+  duration_seconds: Clock,
+  seconds: Clock,
+  video_length: Clock,
+  music_length_ms: Clock,
+  camera_movement: Video,
 }
 
 const NARROW_BELOW_PX = 520
@@ -181,7 +195,7 @@ const providerName = (provider?: string) => (provider ? (PROVIDER_NAME[provider]
 
 function pillValue(key: string, value: unknown): string {
   // A length of -1 (or 0) is how some models say "you decide"
-  if (key === "duration") return typeof value === "number" && value <= 0 ? "Auto" : `${value}s`
+  if (key === "duration" || key === "duration_seconds" || key === "seconds" || key === "video_length") return typeof value === "number" && value <= 0 ? "Auto" : `${String(value).replace(/s$/i, "")}s`
   return plainValue(key, value) ?? String(value ?? "")
 }
 
@@ -198,7 +212,7 @@ function useElementWidth(ref: React.RefObject<HTMLElement | null>): number {
 }
 
 /** A parameter that is either an enum or the image count; both render as a control in the row. */
-export const COUNT_KEYS = ["num_images", "n", "num_outputs", "sample_count", "series_amount"]
+export const COUNT_KEYS = ["num_images", "number_of_images", "n", "num_outputs", "sample_count", "series_amount", "num_samples"]
 
 export function isRowParam(key: string, prop: ParamProperty): boolean {
   // Advanced and technical fields (seed, negative prompt, steps, output format) always live under More
@@ -399,7 +413,7 @@ export function MoreMenu({ children }: { children: React.ReactNode }) {
   )
 }
 
-export function ChatInput({
+export function Composer({
   onSendMessage,
   isGenerating,
   activeModelId,
@@ -411,13 +425,15 @@ export function ChatInput({
   onSettingsChange,
   lastAssistantText,
   onToggleDock,
+  dockSide: dockSideProp,
   history,
   library,
   onModeChange,
   reuse,
-}: ChatInputProps) {
+}: ComposerProps) {
   const records = useRegistry()
-  const dockSide = useComposerDock().side
+  const fallbackDockSide = useComposerDock("create").side
+  const dockSide = dockSideProp ?? fallbackDockSide
   const listed = useListedModels()
   const money = useMoney()
   const keyedProviders = useKeyedProviders()
@@ -545,7 +561,7 @@ export function ChatInput({
               (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""),
           )[0] ??
         pool[0]
-      if (next) onModelChange(next.id)
+      if (next) onModelChange?.(next.id)
     },
     [listed, settings, onModelChange],
   )
@@ -679,7 +695,7 @@ ${brandBrief(brandKit)}` } : base
       setStartFrame({ url: refs[0].url, name: refs[0].name })
       setRefs((prev) => prev.slice(1))
     }
-    onModelChange(target.id)
+    onModelChange?.(target.id)
   }, [record?.id, refs.length, elements.length, startFrame, endFrame, sourceVideo, sourceAudio, family]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // The maker's rules, defaults and prompt shape for what is chosen and attached: the same call the run makes
@@ -795,6 +811,7 @@ ${brandBrief(brandKit)}` } : base
     (textOverride?: string) => {
       const text = (textOverride ?? prompt).trim()
       if (!text) return
+      if (!onSendMessage) return
       // Blocked: say why, only now that a send was tried (never while typing)
       if (!record) {
         const nothingOn = listed.filter((r) => r.category === category).length === 0
@@ -1025,7 +1042,7 @@ ${brandBrief(brandKit)}` } : base
       // Several can be added in one visit: choosing a picked one again takes it off
       if (refs.some((r) => r.id === item.id)) setRefs((prev) => prev.filter((r) => r.id !== item.id))
       else if (referenceLimit > 0 && refs.length + elementImageCount < referenceLimit) addReference({ id: item.id, name: item.title, url: item.url })
-      if (item.category === "influencer" && item.characterData) onSelectCharacterRef(item.characterData)
+      if (item.category === "influencer" && item.characterData) onSelectCharacterRef?.(item.characterData)
       return
     }
     setIsMediaModalOpen(false)
@@ -1043,7 +1060,7 @@ ${brandBrief(brandKit)}` } : base
     if (reuse.edit) {
       setSourceVideo({ url: reuse.edit.videoUrl, name: reuse.edit.videoName })
       if (reuse.edit.task) pendingTask.current = { modelId: reuse.edit.modelId, task: reuse.edit.task }
-      if (reuse.edit.modelId !== activeModelId) onModelChange(reuse.edit.modelId)
+      if (reuse.edit.modelId !== activeModelId) onModelChange?.(reuse.edit.modelId)
       else if (reuse.edit.task) {
         pendingTask.current = null
         setTask(reuse.edit.task)
@@ -1482,7 +1499,7 @@ ${brandBrief(brandKit)}` } : base
           setDropping(false)
           void addFiles(Array.from(e.dataTransfer.files))
         }}
-        className="relative mx-auto w-full max-w-4xl select-none px-4 pb-4"
+        className={`relative mx-auto w-full max-w-4xl select-none ${dockSide === "right" ? "px-0 pb-0" : "px-4 pb-4"}`}
       >
         {dropping && (
           <div className="pointer-events-none absolute inset-x-4 bottom-4 top-0 z-30 flex items-center justify-center rounded-2xl border-2 border-dashed border-select/50 bg-card/80 animate-in fade-in duration-100">
@@ -1534,7 +1551,7 @@ ${brandBrief(brandKit)}` } : base
         {isModelSelectorOpen && (
           <ModelSelectorPopover
             compact={narrow}
-            activeModelId={activeModelId}
+            activeModelId={activeModelId ?? ""}
             category={category}
             onSelectModel={(newId) => {
               const picked = records.find((r) => r.id === newId)
@@ -1547,7 +1564,7 @@ ${brandBrief(brandKit)}` } : base
                 setMode((prev) => (picked.category === "text" ? (prev === "plan" ? "plan" : "chat") : (picked.category as GenerationMode)))
               }
               autoPicked.current = null
-              onModelChange(newId)
+              onModelChange?.(newId)
             }}
             needs={isMedia ? { start: Boolean(startFrame), end: Boolean(endFrame), images: refs.length + elementImageCount, video: Boolean(sourceVideo), audio: Boolean(sourceAudio) } : undefined}
             onClose={() => setIsModelSelectorOpen(false)}
@@ -1623,7 +1640,7 @@ ${brandBrief(brandKit)}` } : base
                 onClick={() => {
                   const back = featureFrom
                   setFeatureFrom(null)
-                  onModelChange(back)
+                  onModelChange?.(back)
                 }}
               />
             )}
@@ -1637,7 +1654,7 @@ ${brandBrief(brandKit)}` } : base
                   icon={FEATURE_ICON[o.def.id]}
                   onClick={() => {
                     setFeatureFrom(record!.id)
-                    onModelChange(o.record.id)
+                    onModelChange?.(o.record.id)
                   }}
                 />
               ))}
@@ -1927,3 +1944,5 @@ ${brandBrief(brandKit)}` } : base
     </TooltipProvider>
   )
 }
+
+

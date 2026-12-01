@@ -2,6 +2,18 @@
 
 Release notes are added at the top by the `/release` flow, newest first. Commit messages start with `feat`, `fix`, `docs`, `chore` and so on; a `!` after the type marks a breaking change.
 
+## v0.1.0-beta.6 (2026-12-01)
+
+Beta. Features may change and some things are rough: please report problems at https://github.com/kadamraval/gencraft/issues.
+
+### New
+- Same full composer across Create, Story, and Brand.
+- Per-module composer dock position (Create: bottom, Story: right, Brand: right).
+- Update notifications for app updates, model database updates, and new provider models.
+
+### Other
+- Apps tab shown in development builds only.
+
 ## v0.1.0-beta.5 (2026-11-10)
 
 Beta. Features may change and some things are rough: please report problems at https://github.com/kadamraval/gencraft/issues.

@@ -269,7 +269,7 @@ export function buildOpenAIRecords(
     }
 
     const transcribes = Boolean(e["transcription"]) && !e["speech generation"]
-    const premium = /2\.5/.test(item.id)
+    const premium = /2\.[56]/.test(item.id)
     const params: ParamSchema = category === "image" ? IMAGE_PARAMS(premium) : category === "audio" ? (transcribes ? TRANSCRIBE_PARAMS : TTS_PARAMS(item.id)) : { type: "object", properties: {} }
     const dep = retire.get(item.id)
     const summary = { ...summarize(category, params, item.description), contextTokens: detail.contextTokens }
@@ -301,7 +301,8 @@ export function buildOpenAIRecords(
 }
 
 export async function fetchOpenAIRecords(fetchText: (url: string) => Promise<string>): Promise<OpenAIBuild> {
-  const items = parseModelList(await fetchText(`${DOCS}/models.md`))
+  const rawList = `${await fetchText(`${DOCS}/models.md`)}\n${await fetchText(`${DOCS}/models/all.md`).catch(() => "")}`
+  const items = parseModelList(rawList)
   const deprecations = parseDeprecations(await fetchText(`${DOCS}/deprecations.md`))
   const pricing = parsePricingRows(await fetchText(`${DOCS}/pricing.md`))
   const details = new Map<string, OpenAIDetail>()

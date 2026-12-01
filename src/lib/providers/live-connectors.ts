@@ -3,7 +3,7 @@ import { getRecord } from "@/lib/registry/store"
 import { runFalEndpoint } from "@/lib/registry/run"
 import { isDirectRecord, runDirect, toInlineUrl } from "@/lib/registry/connectors"
 import { assignRefs, refCapability } from "@/lib/registry/slots"
-import { safetyInput } from "@/lib/registry/safety"
+import { safetyInputForRecord } from "@/lib/registry/safety"
 import { buildInput } from "@/lib/registry/request"
 import { filesFrom, shapeRun } from "@/lib/models/apply"
 import { fieldsNamedIn, recordParamChecks, untestedSent } from "@/lib/registry/param-checks"
@@ -647,7 +647,7 @@ export async function dispatchLiveProviderRequest(
           Object.assign(input, files)
           if (leftOver.length > 0) onLog?.(`[fal] ${leftOver.length} reference image(s) did not fit this model and were left out`)
           // The safety field is sent only to a model that has one, in the name that model uses
-          Object.assign(input, safetyInput(falRecord.params.safety, settings.aiEngine?.bypassSafetyChecker !== true))
+          Object.assign(input, safetyInputForRecord(falRecord, settings.aiEngine?.bypassSafetyChecker !== true))
           const unproven = untestedSent(falRecord, input)
           let out: Awaited<ReturnType<typeof runFalEndpoint>>
           try {

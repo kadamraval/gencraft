@@ -38,8 +38,9 @@ import { MasterPasswordGate } from "@/components/auth/master-password-gate"
 import { hasPassword, markUnlocked, startsLocked } from "@/lib/auth/lock"
 import { TitleBar } from "@/components/layout/title-bar"
 import { ChatView } from "@/components/chat/chat-view"
-import { ChatInput } from "@/components/chat/chat-input"
-import { ComposerSlot } from "@/components/chat/composer-slot"
+import { Composer } from "@/components/composer/composer"
+import { ComposerDock } from "@/components/composer/composer-dock"
+import { ComposerDivider, ComposerPanel } from "@/components/composer/composer-panel"
 import { useComposerDock } from "@/lib/ui/composer-dock"
 import { StoryView } from "@/components/story/story-view"
 import { SettingsModal } from "@/components/settings/settings-modal"
@@ -64,6 +65,7 @@ import { startPackScheduler } from "@/lib/packs/store"
 import { startKnowledgeScheduler } from "@/lib/knowledge/store"
 import { startAppUpdateScheduler } from "@/lib/updates/app-update"
 import { getListedModels, getRecord, setPriceOverrides, setProviderKeys, startRegistryScheduler, useListedModels } from "@/lib/registry/store"
+import { canDisableSafety } from "@/lib/registry/safety"
 import { computeDefaultEnabled, enabledSet } from "@/lib/registry/enabled"
 import { listBookmarks, seedBookmarks } from "@/lib/registry/bookmarks"
 import { liveRegistry } from "@/lib/apps/runtime"
@@ -120,9 +122,9 @@ import { failoverModel } from "@/lib/brain/failover"
 import { sharedTools } from "@/lib/brain/tools"
 import { registryReady } from "@/lib/registry/store"
 import { MentionReferenceItem } from "@/components/chat/mention-popover"
-import { ArrowDownToLine, Sparkles } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { Sparkles } from "lucide-react"
+
+import { TooltipProvider } from "@/components/ui/tooltip"
 
 const DEFAULT_SETTINGS: SettingsState = {
   general: {
@@ -366,10 +368,10 @@ export function App() {
 
   // Chat Studio Dual Docking State ("bottom" default, toggles to "right")
   // The dock (bottom or right) and the right dock's width are one setting shared with Story, saved on this device
-  const composerDock = useComposerDock()
+  const composerDock = useComposerDock("create")
+  const [createRightOpen, setCreateRightOpen] = React.useState(true)
   const chatPageDockPosition = composerDock.side
   const setChatPageDockPosition = composerDock.setSide
-  const chatLeftWidth = 100 - composerDock.width // Percentage left for the feed in right-dock mode
   const [isDraggingChatSplit, setIsDraggingChatSplit] = React.useState(false)
   const chatContainerRef = React.useRef<HTMLDivElement>(null)
 
@@ -1045,7 +1047,7 @@ export function App() {
       aspectRatio: params.aspectRatio,
     })
     const fail = (id: string, raw: string, kind: "chat" | "image" | "video" | "audio", log: string[] = []) => {
-      const errorContext = { provider: registryRecord?.provider, model: registryRecord?.name, hasSafetySwitch: Boolean(registryRecord?.params.safety) }
+      const errorContext = { provider: registryRecord?.provider, model: registryRecord?.name, hasSafetySwitch: canDisableSafety(registryRecord) }
       const info = explainError(raw, errorContext)
       const message = info.message
       // Also a chip just above the composer, so the failure is never out of sight behind it
@@ -1743,8 +1745,8 @@ export function App() {
 
                     {/* Chat Input Bar with BorderGlow + Dock to Right Button */}
                     <div className="absolute bottom-0 left-0 right-0 z-20 flex justify-center items-end pointer-events-none pb-0">
-                      <ComposerSlot side="bottom">
-                        <ChatInput
+                      <ComposerDock side="bottom">
+                        <Composer
                         onModeChange={setComposerMode}
                         reuse={reuseRequest}
                           onSendMessage={handleSendMessage}
@@ -1759,80 +1761,34 @@ export function App() {
                           lastAssistantText={lastAssistantText}
                           library={{ assets, projects, activeProjectId: activeProject?.id }}
                           onToggleDock={() => setChatPageDockPosition("right")}
+                          dockSide="bottom"
                           history={historyProps}
                         />
-                      </ComposerSlot>
+                      </ComposerDock>
                     </div>
                   </div>
                 ) : (
                   /* RIGHT DOCKED MODE */
                   <div className="relative h-full w-full flex overflow-hidden">
-                    {/* Left Message Feed taking ~70% (resizable) */}
-                    <div
-                      style={{ width: `${chatLeftWidth}%` }}
-                      className="h-full flex flex-col overflow-hidden relative"
-                    >
+                    <div className="h-full flex-1 min-w-0 flex flex-col overflow-hidden relative">
                       {renderFeed(true)}
                     </div>
-
-                    {/* Resizable Divider (Double-click resets to 70% / 30%) */}
-                    <div
-                      onMouseDown={(e) => {
-                        e.preventDefault()
-                        setIsDraggingChatSplit(true)
-                      }}
-                      onDoubleClick={handleResetChatProportions}
-                      title="Drag to resize · Double-click to reset (70% / 30%)"
-                      className="w-1 hover:w-1.5 bg-border/30 hover:bg-select/40 transition-all cursor-col-resize shrink-0 z-20"
-                    />
-
-                    {/* Right Docked Agent Panel (takes 30%) */}
-                    <aside
-                      style={{ width: `${100 - chatLeftWidth}%` }}
-                      className="h-full border-l border-border/40 flex flex-col bg-background/40 shrink-0 overflow-hidden relative"
-                    >
-                      {/* Header */}
-                      <div className="h-10 border-b border-border/40 px-3.5 flex items-center justify-between shrink-0">
-                        <div className="flex items-center gap-1.5">
-                          <Sparkles className="h-3.5 w-3.5 text-primary" />
-                          <span className="text-xs font-bold text-foreground">Chat Director Agent</span>
-                        </div>
-
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => setChatPageDockPosition("bottom")}
-                              className="h-6 w-6 rounded-md text-muted-foreground hover:text-foreground p-0"
-                              aria-label="Dock to Bottom Bar"
-                            >
-                              <ArrowDownToLine className="h-3.5 w-3.5" />
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent side="left">Dock to Bottom Bar</TooltipContent>
-                        </Tooltip>
-                      </div>
-
-                      {/* Panel Quick Status */}
-                      <div className="flex-1 overflow-y-auto p-3 space-y-3 no-scrollbar text-xs">
-                        <div className="p-3 rounded-xl bg-card/60 border border-border/40 space-y-1.5">
-                          <div className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                            <Sparkles className="h-3 w-3 text-primary" />
-                            <span>Autonomous Director Active</span>
-                          </div>
-                          <p className="text-xs text-muted-foreground leading-relaxed">
-                            Generate storyboard beats, inject character references, or compose camera angles directly from this side-docked terminal.
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* Docked Chat Input */}
-                      <ComposerSlot side="right">
-                        <ChatInput
-                        onModeChange={setComposerMode}
-                        reuse={reuseRequest}
+                    {createRightOpen && (
+                      <ComposerDivider
+                        onStartDrag={() => setIsDraggingChatSplit(true)}
+                        onReset={handleResetChatProportions}
+                      />
+                    )}
+                    <ComposerPanel
+                      open={createRightOpen}
+                      width={composerDock.width}
+                      onOpen={setCreateRightOpen}
+                      onClear={() => startConversation()}
+                      onDockBottom={() => setChatPageDockPosition("bottom")}
+                      footer={
+                        <Composer
+                          onModeChange={setComposerMode}
+                          reuse={reuseRequest}
                           onSendMessage={handleSendMessage}
                           isGenerating={isGenerating}
                           activeModelId={activeModelId}
@@ -1845,10 +1801,21 @@ export function App() {
                           lastAssistantText={lastAssistantText}
                           library={{ assets, projects, activeProjectId: activeProject?.id }}
                           onToggleDock={() => setChatPageDockPosition("bottom")}
+                          dockSide="right"
                           history={historyProps}
                         />
-                      </ComposerSlot>
-                    </aside>
+                      }
+                    >
+                      <div className="p-3 rounded-xl bg-card/60 border border-border/40 space-y-1.5">
+                        <div className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                          <Sparkles className="h-3 w-3 text-primary" />
+                          <span>Autonomous Director Active</span>
+                        </div>
+                        <p className="text-xs text-muted-foreground leading-relaxed">
+                          Generate storyboard beats, inject character references, or compose camera angles directly from this side-docked terminal.
+                        </p>
+                      </div>
+                    </ComposerPanel>
                   </div>
                 )}
               </main>
@@ -1919,6 +1886,7 @@ export function App() {
               /* BRAND STUDIO VIEW */
               <main className="flex-1 relative overflow-hidden">
                 <BrandStudioView
+                  composer={{ onSendMessage: handleSendMessage, isGenerating, activeModelId, onModelChange: setActiveModelId, activeCharacterRef, onSelectCharacterRef: setActiveCharacterRef, onOpenSettings: handleOpenSettings, settings, onSettingsChange: setSettings, library: { assets, projects, activeProjectId: activeProject?.id } }}
                   settings={settings}
                   onOpenSettings={handleOpenSettings}
                   onGenerateText={generateStoryText}

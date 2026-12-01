@@ -4,6 +4,7 @@ import { BrandWorkspace } from "@/components/brand/brand-workspace"
 import { blankKit, loadBrands, saveBrands } from "@/lib/brand/brand-storage"
 import { useElements } from "@/lib/elements/store"
 import type { SettingsState } from "@/types"
+import type { Composer } from "@/components/composer/composer"
 import type { BrandKit } from "@/types/brand"
 
 interface BrandStudioViewProps {
@@ -13,13 +14,15 @@ interface BrandStudioViewProps {
   settings?: SettingsState
   onOpenSettings?: (tab?: string) => void
   onGenerateText?: (prompt: string) => Promise<string>
+  /** The same composer props Create and Story use */
+  composer?: Partial<React.ComponentProps<typeof Composer>>
 }
 
 /**
  * The Brand page. With no kit open it is the library (Brand kits and Elements). Opening a kit shows its workspace
  * with the Agent on the right. Kits are kept on this device after every change.
  */
-export function BrandStudioView({ onSelectActiveBrand, activeSubTab = "brand", onSubTabChange, settings, onOpenSettings, onGenerateText }: BrandStudioViewProps) {
+export function BrandStudioView({ onSelectActiveBrand, activeSubTab = "brand", onSubTabChange, settings, onOpenSettings, onGenerateText, composer }: BrandStudioViewProps) {
   const [kits, setKits] = React.useState<BrandKit[]>(() => loadBrands())
   const [openId, setOpenId] = React.useState<string | null>(null)
   const [saved, setSaved] = React.useState(true)
@@ -59,6 +62,7 @@ export function BrandStudioView({ onSelectActiveBrand, activeSubTab = "brand", o
         onChange={(next) => setKits((l) => l.map((k) => (k.id === next.id ? next : k)))}
         onBack={() => setOpenId(null)}
         onGenerateText={onGenerateText}
+        composerProps={composer}
       />
     )
   }
